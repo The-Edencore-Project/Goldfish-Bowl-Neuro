@@ -5,26 +5,31 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Set up JDK 21
+
+      - name: Install JDK 21 Temurin
         uses: actions/setup-java@v4
         with:
           java-version: '21'
           distribution: 'temurin'
-      - uses: actions/setup-node@v4
+
+      - name: Setup Node JS
+        uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: NPM init & install packages
-        run: |
-          npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android
-      - name: Capacitor setup
-        run: |
-          npx cap init GoldfishBowlNeuro com.goldfishbowl.neuro --web-dir=www
-          npx cap add android
-          npx cap sync android
-      - name: Build APK
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Capacitor Sync
+        run: npx cap sync android
+
+      - name: Compile Debug APK
         run: cd android && ./gradlew assembleDebug
-      - name: Upload finished APK
+
+      - name: Verify APK file exists
+        run: ls -la android/app/build/outputs/apk/debug/
+
+      - name: Upload your completed APK
         uses: actions/upload-artifact@v4
         with:
           name: Goldfish‑Bowl‑Neuro‑APK
