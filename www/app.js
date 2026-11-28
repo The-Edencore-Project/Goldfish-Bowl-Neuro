@@ -154,7 +154,7 @@ function handleAction(actionName) {
         foodLayer.appendChild(food);
         
         // Remove the food image after the animation finishes
-        setTimeout(() => { food.remove(); }, 1500);
+        setTimeout(() => { food.remove(); }, 3000);
 
     } else if (actionName === "pet") {
         saved.lastPet = now;
