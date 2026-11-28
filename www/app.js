@@ -1,72 +1,192 @@
 let lastTime = performance.now();
-let idleTimer = 0;
+let trainingCheckTimer = 0;
+let predictTimer = 0;
+let saveTimer = 0;
+let lastPrediction = [0.5, 0.5, 0.5];
+let currentState = { hunger: 0.5, happiness: 0.5, cleanliness: 0.75, wantsAttention: false };
+
+const SAVE_KEY = "gameSave";
+const PREDICT_INTERVAL_MS = 1000;
+const SAVE_INTERVAL_MS = 5000;
+const TRAIN_INTERVAL_MS = 30000;
 
 const fallbackBrain = new FishFallbackBrain();
 const neuroBrain = new NeuroLearner();
 
 const goldfish = document.getElementById("goldfish");
 const thoughtBubble = document.getElementById("thoughtBubble");
+const waterLayer = document.getElementById("waterLayer");
+
+function getSaveData() {
+    return SaveManager.load(SAVE_KEY, {
+        lastFeed: Date.now(),
+        lastPet: Date.now(),
+        lastClean: Date.now(),
+        fishState: null
+    });
+}
+
+function persistSaveData(data) {
+    SaveManager.save(SAVE_KEY, data);
+}
 
 function getNormalisedInputs() {
-    const saved = SaveManager.load("gameSave", {lastFeed:Date.now(), lastPet:Date.now(), lastClean:Date.now()});
+    const saved = getSaveData();
     const now = Date.now();
+
     const timeSinceFeed = Math.min(1, (now - saved.lastFeed) / (1000 * 60 * 60 * 12));
     const timeSincePet = Math.min(1, (now - saved.lastPet) / (1000 * 60 * 60 * 8));
-    const cleanlinessNormalised = fallbackBrain.baseCleanliness;
+    const timeSinceClean = Math.min(1, (now - saved.lastClean) / (1000 * 60 * 60 * 24));
+
+    const cleanlinessNormalised = 1 - timeSinceClean;
     const hour = new Date().getHours();
-    const timeOfDay = hour >=7 && hour <=21 ? 1 : 0.25;
-    return [timeSinceFeed, timeSincePet, cleanlinessNormalised, timeOfDay];
+    const timeOfDay = hour >= 7 && hour <= 21 ? 1 : 0.25;
+
+    return [
+        Math.max(0, Math.min(1, timeSinceFeed)),
+        Math.max(0, Math.min(1, timeSincePet)),
+        Math.max(0, Math.min(1, cleanlinessNormalised)),
+        timeOfDay
+    ];
+}
+
+function logSample() {
+    const inputs = getNormalisedInputs();
+    const base = fallbackBrain.getBaseState();
+
+    // Targets: how the fish currently feels + whether it needs attention
+    const needsAttention = base.happiness < 0.35 || base.hunger > 0.75;
+
+    neuroBrain.addSample(inputs, [
+        Math.max(0, Math.min(1, base.happiness)),
+        Math.max(0, Math.min(1, base.hunger)),
+        needsAttention ? 0.9 : 0.2
+    ]);
+}
+
+function updateVisuals() {
+    document.getElementById("hungerValue").innerText = currentState.hunger.toFixed(2);
+    document.getElementById("happinessValue").innerText = currentState.happiness.toFixed(2);
+    document.getElementById("cleanlinessValue").innerText = currentState.cleanliness.toFixed(2);
+
+    // Fish animation class
+    goldfish.classList.remove("happy", "sad", "hungry");
+    if (currentState.happiness > 0.65) goldfish.classList.add("happy");
+    else if (currentState.happiness < 0.35) goldfish.classList.add("sad");
+    if (currentState.hunger > 0.75) goldfish.classList.add("hungry");
+
+    // Water tint
+    if (currentState.cleanliness < 0.4) waterLayer.classList.add("dirty");
+    else waterLayer.classList.remove("dirty");
+
+    // Thought bubble
+    if (currentState.wantsAttention) {
+        let text = "I need something…";
+        if (currentState.hunger > 0.75) text = "I'm hungry!";
+        else if (currentState.happiness < 0.35) text = "Play with me?";
+        thoughtBubble.innerText = text;
+        thoughtBubble.classList.add("visible");
+    } else {
+        thoughtBubble.classList.remove("visible");
+    }
 }
 
 function gameLoop(currentTime) {
-    const dt = currentTime - lastTime;
+    const rawDt = currentTime - lastTime;
     lastTime = currentTime;
-    idleTimer += dt;
 
-    fallbackBrain.update(dt);
-    const inputs = getNormalisedInputs();
-    const neuroPrediction = neuroBrain.predict(inputs);
-    const finalState = BehaviourMixer.mix(fallbackBrain.getBaseState(), neuroPrediction);
+    // Clamp dt to prevent tab-switch spikes; convert to seconds
+    const dtSec = Math.min(0.1, Math.max(0, rawDt / 1000));
 
-    document.getElementById("hungerValue").innerText = finalState.hunger.toFixed(2);
-    document.getElementById("happinessValue").innerText = finalState.happiness.toFixed(2);
-    document.getElementById("cleanlinessValue").innerText = finalState.cleanliness.toFixed(2);
+    fallbackBrain.update(dtSec);
 
-    if(idleTimer > 12000) {
-        idleTimer = 0;
-        const targetOutput = [finalState.happiness, finalState.hunger, finalState.wantsAttention ? 0.85 : 0.3];
-        neuroBrain.addSample(inputs, targetOutput);
-        neuroBrain.train();
+    // Predict at ~1 Hz
+    predictTimer += rawDt;
+    if (predictTimer >= PREDICT_INTERVAL_MS) {
+        predictTimer = 0;
+        const inputs = getNormalisedInputs();
+        lastPrediction = neuroBrain.predict(inputs);
+    }
+
+    currentState = BehaviourMixer.mix(fallbackBrain.getBaseState(), lastPrediction, currentTime);
+    updateVisuals();
+
+    // Periodic save
+    saveTimer += rawDt;
+    if (saveTimer >= SAVE_INTERVAL_MS) {
+        saveTimer = 0;
+        const saved = getSaveData();
+        saved.fishState = fallbackBrain.toSave();
+        persistSaveData(saved);
+    }
+
+    // Periodic training
+    trainingCheckTimer += rawDt;
+    if (trainingCheckTimer >= TRAIN_INTERVAL_MS) {
+        trainingCheckTimer = 0;
+        if (!neuroBrain.training && neuroBrain.dataset.length >= 15) {
+            neuroBrain.train();
+        }
+        document.getElementById("personalityValue").innerText = neuroBrain.getPersonalityLabel();
     }
 
     requestAnimationFrame(gameLoop);
 }
 
 async function startGame() {
+    const saved = getSaveData();
+    if (saved.fishState) {
+        fallbackBrain.loadFromSave(saved.fishState);
+    }
+
     await neuroBrain.initModel();
+
+    // Prime first prediction
+    lastPrediction = neuroBrain.predict(getNormalisedInputs());
+
     requestAnimationFrame(gameLoop);
 }
 
-document.getElementById("feedBtn").onclick = ()=>{
-    const saveData = SaveManager.load("gameSave", {lastFeed:Date.now(), lastPet:Date.now(), lastClean:Date.now()});
-    saveData.lastFeed = Date.now();
-    SaveManager.save("gameSave", saveData);
-    fallbackBrain.feed();
-};
-document.getElementById("petBtn").onclick = ()=>{
-    const saveData = SaveManager.load("gameSave", {lastFeed:Date.now(), lastPet:Date.now(), lastClean:Date.now()});
-    saveData.lastPet = Date.now();
-    SaveManager.save("gameSave", saveData);
-    fallbackBrain.pet();
-};
-document.getElementById("cleanBtn").onclick = ()=>{
-    const saveData = SaveManager.load("gameSave", {lastFeed:Date.now(), lastPet:Date.now(), lastClean:Date.now()});
-    saveData.lastClean = Date.now();
-    SaveManager.save("gameSave", saveData);
-    fallbackBrain.clean();
-};
-document.getElementById("resetPersonalityBtn").onclick = ()=>{
+function handleAction(actionName) {
+    const saved = getSaveData();
+    const now = Date.now();
+
+    if (actionName === "feed") {
+        saved.lastFeed = now;
+        fallbackBrain.feed();
+        RippleEffect.spawnCenterRipple();
+    } else if (actionName === "pet") {
+        saved.lastPet = now;
+        fallbackBrain.pet();
+        RippleEffect.spawnCenterRipple();
+    } else if (actionName === "clean") {
+        saved.lastClean = now;
+        fallbackBrain.clean();
+        RippleEffect.spawnCenterRipple();
+    }
+
+    saved.fishState = fallbackBrain.toSave();
+    persistSaveData(saved);
+
+    // Log a training sample on every meaningful action
+    logSample();
+
+    // Immediate visual feedback
+    const inputs = getNormalisedInputs();
+    lastPrediction = neuroBrain.predict(inputs);
+    currentState = BehaviourMixer.mix(fallbackBrain.getBaseState(), lastPrediction, now);
+    updateVisuals();
+}
+
+document.getElementById("feedBtn").onclick = () => handleAction("feed");
+document.getElementById("petBtn").onclick = () => handleAction("pet");
+document.getElementById("cleanBtn").onclick = () => handleAction("clean");
+
+document.getElementById("resetPersonalityBtn").onclick = () => {
+    if (!confirm("Reset learned personality? This clears all training data.")) return;
     neuroBrain.resetPersonality();
+    lastPrediction = [0.5, 0.5, 0.5];
+    document.getElementById("personalityValue").innerText = neuroBrain.getPersonalityLabel();
 };
 
 startGame();
