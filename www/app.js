@@ -53,8 +53,6 @@ function getNormalisedInputs() {
 function logSample() {
     const inputs = getNormalisedInputs();
     const base = fallbackBrain.getBaseState();
-
-    // Targets: how the fish currently feels + whether it needs attention
     const needsAttention = base.happiness < 0.35 || base.hunger > 0.75;
 
     neuroBrain.addSample(inputs, [
@@ -69,17 +67,14 @@ function updateVisuals() {
     document.getElementById("happinessValue").innerText = currentState.happiness.toFixed(2);
     document.getElementById("cleanlinessValue").innerText = currentState.cleanliness.toFixed(2);
 
-    // Fish animation class
     goldfish.classList.remove("happy", "sad", "hungry");
     if (currentState.happiness > 0.65) goldfish.classList.add("happy");
     else if (currentState.happiness < 0.35) goldfish.classList.add("sad");
     if (currentState.hunger > 0.75) goldfish.classList.add("hungry");
 
-    // Water tint
     if (currentState.cleanliness < 0.4) waterLayer.classList.add("dirty");
     else waterLayer.classList.remove("dirty");
 
-    // Thought bubble
     if (currentState.wantsAttention) {
         let text = "I need something…";
         if (currentState.hunger > 0.75) text = "I'm hungry!";
@@ -95,12 +90,10 @@ function gameLoop(currentTime) {
     const rawDt = currentTime - lastTime;
     lastTime = currentTime;
 
-    // Clamp dt to prevent tab-switch spikes; convert to seconds
     const dtSec = Math.min(0.1, Math.max(0, rawDt / 1000));
 
     fallbackBrain.update(dtSec);
 
-    // Predict at ~1 Hz
     predictTimer += rawDt;
     if (predictTimer >= PREDICT_INTERVAL_MS) {
         predictTimer = 0;
@@ -111,7 +104,6 @@ function gameLoop(currentTime) {
     currentState = BehaviourMixer.mix(fallbackBrain.getBaseState(), lastPrediction, currentTime);
     updateVisuals();
 
-    // Periodic save
     saveTimer += rawDt;
     if (saveTimer >= SAVE_INTERVAL_MS) {
         saveTimer = 0;
@@ -120,7 +112,6 @@ function gameLoop(currentTime) {
         persistSaveData(saved);
     }
 
-    // Periodic training
     trainingCheckTimer += rawDt;
     if (trainingCheckTimer >= TRAIN_INTERVAL_MS) {
         trainingCheckTimer = 0;
@@ -141,7 +132,6 @@ async function startGame() {
 
     await neuroBrain.initModel();
 
-    // Prime first prediction
     lastPrediction = neuroBrain.predict(getNormalisedInputs());
 
     requestAnimationFrame(gameLoop);
@@ -155,6 +145,17 @@ function handleAction(actionName) {
         saved.lastFeed = now;
         fallbackBrain.feed();
         RippleEffect.spawnCenterRipple();
+        
+        // Spawn the falling food sprite
+        const foodLayer = document.getElementById("foodLayer");
+        const food = document.createElement("img");
+        food.src = "assets/images/food.png";
+        food.className = "falling-food";
+        foodLayer.appendChild(food);
+        
+        // Remove the food image after the animation finishes
+        setTimeout(() => { food.remove(); }, 1500);
+
     } else if (actionName === "pet") {
         saved.lastPet = now;
         fallbackBrain.pet();
@@ -168,10 +169,8 @@ function handleAction(actionName) {
     saved.fishState = fallbackBrain.toSave();
     persistSaveData(saved);
 
-    // Log a training sample on every meaningful action
     logSample();
 
-    // Immediate visual feedback
     const inputs = getNormalisedInputs();
     lastPrediction = neuroBrain.predict(inputs);
     currentState = BehaviourMixer.mix(fallbackBrain.getBaseState(), lastPrediction, now);
