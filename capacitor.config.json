@@ -1,0 +1,6 @@
+{
+  "appId": "com.goldfishbowl.neuro",
+  "appName": "GoldfishBowlNeuro",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
