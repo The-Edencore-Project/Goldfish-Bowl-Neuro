@@ -1,0 +1,16 @@
+name: Build Goldfish Bowl Neuro APK
+on: push
+jobs:
+  build:
+    runs-on: ubuntu‑latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup‑node@v4
+        with:
+          node‑version: "22"
+      - run: npm init ‑y
+      - run: npm install @capacitor/core @capacitor/cli @capacitor/android
+      - run: npx cap init GoldfishBowlNeuro com.goldfishbowl.neuro ‑‑web‑dir=www
+      - run: npx cap add android
+      - run: npx cap sync android
+      - run: cd android && ./gradlew assembleDebug
