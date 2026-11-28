@@ -1,9 +1,18 @@
 {
-  "appId": "com.goldfishbowl.neuro",
-  "appName": "Goldfish Bowl Neuro",
-  "webDir": "www",
-  "bundledWebRuntime": false,
-  "android": {
-    "allowMixedContent": true
+  "name": "goldfish-bowl-neuro",
+  "version": "1.0.0",
+  "description": "A calm virtual pet goldfish simulator with on-device tiny machine learning",
+  "main": "index.js",
+  "scripts": {
+    "cap:init": "npx cap init 'Goldfish Bowl Neuro' com.goldfishbowl.neuro --web-dir=www",
+    "cap:add:android": "npx cap add android",
+    "cap:sync": "npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.0.0",
+    "@capacitor/android": "^6.0.0"
   }
 }
