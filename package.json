@@ -1,10 +1,10 @@
 {
-  "name": "goldfish‑bowl‑neuro",
+  "name": "goldfish-bowl-neuro",
   "version": "1.0.0",
-  "description": "A calm virtual pet goldfish simulator with on‑device tiny machine learning",
+  "description": "A calm virtual pet goldfish simulator with on-device tiny machine learning",
   "main": "index.js",
   "scripts": {
-    "cap:init": "npx cap init GoldfishBowlNeuro com.goldfishbowl.neuro --web‑dir=www",
+    "cap:init": "npx cap init GoldfishBowlNeuro com.goldfishbowl.neuro --web-dir=www",
     "cap:add:android": "npx cap add android",
     "cap:sync": "npx cap sync android"
   },
