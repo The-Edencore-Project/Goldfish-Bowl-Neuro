@@ -200,7 +200,7 @@ button:active {
     left: 50%;
     margin-left: -10px;
     z-index: 2;
-    animation: dropFood 1.5s ease-in forwards;
+    animation: dropFood 3s ease-in forwards;
 }
 
 @keyframes dropFood {
