@@ -17,19 +17,21 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Install dependencies
+      - name: Install npm dependencies
         run: npm install
 
-      - name: Capacitor Sync
-        run: npx cap sync android
+      - name: Capacitor add android & sync
+        run: |
+          npx cap add android
+          npx cap sync android
 
       - name: Compile Debug APK
         run: cd android && ./gradlew assembleDebug
 
-      - name: Verify APK file exists
+      - name: Verify APK exists
         run: ls -la android/app/build/outputs/apk/debug/
 
-      - name: Upload your completed APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: Goldfish‑Bowl‑Neuro‑APK
