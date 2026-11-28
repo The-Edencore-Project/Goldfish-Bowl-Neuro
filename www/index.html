@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Goldfish Bowl Neuro</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+</head>
+<body>
+    <div id="gameContainer">
+        <div id="bowlContainer">
+            <div id="waterLayer"></div>
+            <div id="rippleLayer"></div>
+            <div id="goldfish"></div>
+            <div id="foodLayer"></div>
+            <div id="thoughtBubble"></div>
+        </div>
+        <div id="uiPanel">
+            <h2>Goldfish Bowl Neuro</h2>
+            <p>Hunger: <span id="hungerValue"></span></p>
+            <p>Happiness: <span id="happinessValue"></span></p>
+            <p>Cleanliness: <span id="cleanlinessValue"></span></p>
+            <button id="feedBtn">FEED FISH</button>
+            <button id="petBtn">PET FISH</button>
+            <button id="cleanBtn">CLEAN BOWL</button>
+            <button id="resetPersonalityBtn">RESET LEARNED PERSONALITY</button>
+        </div>
+    </div>
+
+    <script src="systems/saveManager.js"></script>
+    <script src="systems/fishFallbackBrain.js"></script>
+    <script src="systems/neuroLearner.js"></script>
+    <script src="systems/behaviourMixer.js"></script>
+    <script src="systems/rippleEffect.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
