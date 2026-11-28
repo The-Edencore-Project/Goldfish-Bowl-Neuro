@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Goldfish Bowl Neuro</title>
     <link rel="stylesheet" href="style.css">
-    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+    <script src="vendor/tf.min.js"></script>
 </head>
 <body>
     <div id="gameContainer">
@@ -21,6 +21,7 @@
         </div>
         <div id="uiPanel">
             <h2>Goldfish Bowl Neuro</h2>
+            <p class="personalityLine">Personality: <span id="personalityValue">Still learning you…</span></p>
             <p>Hunger: <span id="hungerValue"></span></p>
             <p>Happiness: <span id="happinessValue"></span></p>
             <p>Cleanliness: <span id="cleanlinessValue"></span></p>
