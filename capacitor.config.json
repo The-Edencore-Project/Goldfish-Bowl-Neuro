@@ -1,6 +1,6 @@
 {
   "appId": "com.goldfishbowl.neuro",
-  "appName": "Goldfish Bowl Neuro",
+  "appName": "Goldfish Neuro",
   "webDir": "www",
   "bundledWebRuntime": false,
   "android": {
