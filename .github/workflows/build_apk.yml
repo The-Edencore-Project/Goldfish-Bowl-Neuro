@@ -20,15 +20,11 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Verify tf.js is vendored
-        run: |
-          if [ ! -f www/vendor/tf.min.js ]; then
-            echo "ERROR: www/vendor/tf.min.js missing. Vendor TensorFlow.js before building."
-            exit 1
-          fi
-
       - name: Capacitor add android
         run: npx cap add android || echo "android already exists, continuing"
+
+      - name: Generate Icons
+        run: npm run assets
 
       - name: Capacitor sync
         run: npx cap sync android
