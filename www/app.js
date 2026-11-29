@@ -62,10 +62,43 @@ function logSample() {
     ]);
 }
 
+function getStatLabel(value, type) {
+    if (type === "hunger") {
+        if (value < 0.2) return "Full 😊";
+        if (value < 0.5) return "Content";
+        if (value < 0.75) return "Peckish";
+        return "Starving! ⚠️";
+    }
+    if (type === "happiness") {
+        if (value > 0.75) return "Joyful ✨";
+        if (value > 0.4) return "Content";
+        if (value > 0.2) return "Sad 😔";
+        return "Depressed 💔";
+    }
+    if (type === "cleanliness") {
+        if (value > 0.75) return "Crystal Clear 💧";
+        if (value > 0.4) return "Slightly Murky";
+        return "Dirty! 🦠";
+    }
+    return value;
+}
+
 function updateVisuals() {
-    document.getElementById("hungerValue").innerText = currentState.hunger.toFixed(2);
-    document.getElementById("happinessValue").innerText = currentState.happiness.toFixed(2);
-    document.getElementById("cleanlinessValue").innerText = currentState.cleanliness.toFixed(2);
+    const hungerText = getStatLabel(currentState.hunger, "hunger");
+    const happinessText = getStatLabel(currentState.happiness, "happiness");
+    const cleanlinessText = getStatLabel(currentState.cleanliness, "cleanliness");
+
+    const hungerEl = document.getElementById("hungerValue");
+    const happinessEl = document.getElementById("happinessValue");
+    const cleanlinessEl = document.getElementById("cleanlinessValue");
+
+    hungerEl.innerText = hungerText;
+    happinessEl.innerText = happinessText;
+    cleanlinessEl.innerText = cleanlinessText;
+
+    hungerEl.style.color = currentState.hunger > 0.75 ? "#ff6b6b" : "#ffffff";
+    happinessEl.style.color = currentState.happiness < 0.4 ? "#ff6b6b" : "#ffffff";
+    cleanlinessEl.style.color = currentState.cleanliness < 0.4 ? "#ff6b6b" : "#ffffff";
 
     goldfish.classList.remove("happy", "sad", "hungry");
     if (currentState.happiness > 0.65) goldfish.classList.add("happy");
@@ -77,8 +110,9 @@ function updateVisuals() {
 
     if (currentState.wantsAttention) {
         let text = "I need something…";
-        if (currentState.hunger > 0.75) text = "I'm hungry!";
-        else if (currentState.happiness < 0.35) text = "Play with me?";
+        if (currentState.hunger > 0.75) text = "I'm hungry! 🍽️";
+        else if (currentState.happiness < 0.35) text = "Play with me? 🥺";
+        else if (currentState.cleanliness < 0.4) text = "It's dirty in here! 🧹";
         thoughtBubble.innerText = text;
         thoughtBubble.classList.add("visible");
     } else {
@@ -146,14 +180,12 @@ function handleAction(actionName) {
         fallbackBrain.feed();
         RippleEffect.spawnCenterRipple();
         
-        // Spawn the falling food sprite
         const foodLayer = document.getElementById("foodLayer");
         const food = document.createElement("img");
         food.src = "assets/images/food.png";
         food.className = "falling-food";
         foodLayer.appendChild(food);
         
-        // Remove the food image after the animation finishes
         setTimeout(() => { food.remove(); }, 3000);
 
     } else if (actionName === "pet") {
